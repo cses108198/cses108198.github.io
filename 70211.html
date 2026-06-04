@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>植物吸水力實驗室 - 雷射光譜增強版</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; background: #2c3e50; color: white; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        #workbench { flex: 1; position: relative; background: #34495e; margin: 20px; border: 5px solid #bdc3c7; border-radius: 10px; overflow: hidden; }
+        .equipment { position: absolute; cursor: pointer; transition: transform 0.2s; text-align: center; }
+        .equipment:hover { transform: scale(1.1); }
+        .equipment .icon { width: 80px; height: 15px; border-radius: 10px; margin: 0 auto; border: 2px solid #fff; }
+        #status-panel { background: #ecf0f1; color: #2c3e50; padding: 15px; border-top: 3px solid #27ae60; font-weight: bold; }
+        .log { font-size: 0.9em; color: #7f8c8d; font-weight: normal; }
+        #data-display { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.85); padding: 15px; border-radius: 5px; border-left: 5px solid #27ae60; width: 260px; }
+        .laser-btn { padding: 5px 10px; border: none; border-radius: 3px; cursor: pointer; color: white; font-weight: bold; margin-right: 5px; }
+        #screen { position: absolute; top: 50px; right: 300px; width: 150px; height: 100px; background: #000; border: 2px solid #fff; display: none; overflow: hidden; }
+        .fringe { position: absolute; height: 100%; width: 2px; box-shadow: 0 0 10px currentColor; }
+    </style>
+</head>
+<body>
+
+<div id="status-panel">
+    <div>當前狀態：<span id="status">雷射觀測系統已就緒</span></div>
+    <div class="log" id="log">請選擇雷射顏色並照射植物根部，觀察干涉條紋變化。</div>
+</div>
+
+<div id="workbench">
+    <!-- 雷射選擇區 -->
+    <div style="position:absolute; top:20px; left:20px;">
+        <button class="laser-btn" style="background:#2ecc71;" onclick="setLaser('green')">切換綠光雷射</button>
+        <button class="laser-btn" style="background:#9b59b6;" onclick="setLaser('violet')">切換紫光雷射</button>
+    </div>
+
+    <!-- 綠/紫光雷射物件 -->
+    <div class="equipment" style="top: 100px; left: 50px;" onclick="doLaser()">
+        <div id="laser-icon" class="icon" style="background:#2ecc71;"></div>
+        <span id="laser-label">綠光雷射 (532nm)</span>
+    </div>
+
+    <!-- 模擬屏幕 -->
+    <div id="screen">
+        <!-- 條紋會由 JS 動態產生 -->
+    </div>
+
+    <!-- 實驗對象: 植物根部 -->
+    <div id="root-target" style="position:absolute; top:50%; left:50%; width:10px; height:150px; background:#f39c12; border-radius:5px; box-shadow: 0 0 5px #000; display:none;">
+        <div id="beam-path" style="position:absolute; top:20px; left:-400px; width:400px; height:2px; pointer-events:none;"></div>
+    </div>
+
+    <div id="data-display">
+        <strong>雷射測徑數據 (實驗四)</strong><hr>
+        當前波長 ($\lambda$): <span id="wave-len">532</span> nm<br>
+        屏幕距離 ($L$): 8394 mm<br>
+        條紋間距 ($S$): <span id="s-val">0</span> mm<br>
+        <hr>
+        <p style="font-size:0.8em; color:#bdc3c7;">
+            根據公式 $d = \lambda L / 2S$<br>
+            波長愈短(紫光)，條紋間距 $S$ 愈小。<br>
+            來源指出：藍/紫光條紋較不清晰 [1]。
+        </p>
+        <button style="background:#e74c3c; color:white; border:none; padding:5px; cursor:pointer;" onclick="location.reload()">重置實驗</button>
+    </div>
+</div>
+
+<script>
+    let currentWave = 532;
+    let laserColor = '#2ecc71';
+    const L = 8394; // 來源數據 [3]
+    const d = 1.16; // 來源平均根徑 [3]
+
+    function setLaser(type) {
+        if (type === 'green') {
+            currentWave = 532;
+            laserColor = '#2ecc71';
+            document.getElementById('laser-label').innerText = "綠光雷射 (532nm)";
+            document.getElementById('wave-len').innerText = "532";
+        } else {
+            currentWave = 405; // 模擬紫光波長
+            laserColor = '#9b59b6';
+            document.getElementById('laser-label').innerText = "紫光雷射 (405nm)";
+            document.getElementById('wave-len').innerText = "405";
+        }
+        document.getElementById('laser-icon').style.backgroundColor = laserColor;
+        if(document.getElementById('screen').style.display === 'block') doLaser(); 
+    }
+
+    function doLaser() {
+        const screen = document.getElementById('screen');
+        const beam = document.getElementById('beam-path');
+        const target = document.getElementById('root-target');
+        
+        target.style.display = 'block';
+        screen.style.display = 'block';
+        beam.style.backgroundColor = laserColor;
+        beam.style.boxShadow = `0 0 10px ${laserColor}`;
+
+        // 計算條紋間距 S = (lambda * L) / (2 * d)
+        // 為了網頁視覺化，將數值縮小比例顯示
+        let s_calc = (currentWave * 0.000001 * L) / (2 * d);
+        document.getElementById('s-val').innerText = s_calc.toFixed(3);
+
+        // 渲染條紋
+        screen.innerHTML = '';
+        let centerX = 75;
+        let visualS = s_calc * 10; // 放大比例讓肉眼可見變化
+        
+        for (let i = -5; i <= 5; i++) {
+            let f = document.createElement('div');
+            f.className = 'fringe';
+            f.style.color = laserColor;
+            f.style.left = (centerX + i * visualS) + 'px';
+            // 紫光模擬來源提到的「較不清晰」效果
+            if (currentWave === 405) f.style.opacity = '0.4'; 
+            else f.style.opacity = '1';
+            screen.appendChild(f);
+        }
+
+        document.getElementById('status').innerText = "雷射干涉觀測中";
+        document.getElementById('log').innerText = `正在使用 ${currentWave}nm 雷射。觀察亮紋間距 S，波長愈短間距愈密。`;
+    }
+</script>
+
+</body>
+</html>
