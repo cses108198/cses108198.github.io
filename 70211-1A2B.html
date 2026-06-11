@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENIGMA COMMAND CENTER</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Consolas,monospace;
+    color:#d8c58d;
+    min-height:100vh;
+
+    background:
+    radial-gradient(circle at center,
+    rgba(50,60,40,.5),
+    rgba(10,15,10,.95)),
+    linear-gradient(
+    rgba(20,25,20,.9),
+    rgba(20,25,20,.9));
+
+    overflow-x:hidden;
+}
+
+/* CRT */
+body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+
+    background:
+    repeating-linear-gradient(
+    transparent 0px,
+    transparent 2px,
+    rgba(0,0,0,.15) 3px
+    );
+}
+
+/* World map */
+.map-bg{
+    position:fixed;
+    inset:0;
+    opacity:.08;
+    font-size:500px;
+    text-align:center;
+    line-height:100vh;
+    pointer-events:none;
+}
+
+.container{
+    width:1200px;
+    max-width:95%;
+    margin:20px auto;
+}
+
+/* Folder */
+.folder{
+    background:#24291f;
+    border:2px solid #8e7b49;
+    box-shadow:0 0 20px rgba(0,0,0,.6);
+    animation:folderOpen 1s ease;
+}
+
+@keyframes folderOpen{
+    from{
+        transform:rotateX(-90deg);
+        opacity:0;
+    }
+    to{
+        transform:rotateX(0);
+        opacity:1;
+    }
+}
+
+.header{
+    padding:20px;
+    border-bottom:2px solid #8e7b49;
+    text-align:center;
+}
+
+.header h1{
+    font-size:42px;
+    letter-spacing:4px;
+}
+
+.header p{
+    color:#92a078;
+}
+
+.topbar{
+    display:flex;
+    gap:15px;
+    flex-wrap:wrap;
+    padding:15px;
+}
+
+select,input,button{
+    padding:10px;
+    background:#171b15;
+    border:1px solid #8e7b49;
+    color:#d8c58d;
+}
+
+button{
+    cursor:pointer;
+}
+
+button:hover{
+    background:#8e7b49;
+    color:black;
+}
+
+.layout{
+    display:grid;
+    grid-template-columns:250px 1fr 320px;
+    gap:15px;
+    padding:15px;
+}
+
+/* Tech Tree */
+.tech-panel{
+    border:1px solid #8e7b49;
+    padding:10px;
+}
+
+.tech{
+    padding:12px;
+    margin-bottom:10px;
+    border:1px solid #7c6a3e;
+    background:#1c2118;
+}
+
+.tech.active{
+    box-shadow:0 0 15px #d8c58d;
+}
+
+/* Center */
+.game{
+    border:1px solid #8e7b49;
+    padding:15px;
+}
+
+.big{
+    font-size:30px;
+    margin-bottom:10px;
+}
+
+.message{
+    margin-top:15px;
+    font-size:22px;
+}
+
+/* Table */
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+}
+
+th,td{
+    border:1px solid #75643c;
+    padding:8px;
+    text-align:center;
+}
+
+th{
+    background:#4c442c;
+}
+
+/* Report */
+.report{
+    border:1px solid #8e7b49;
+    height:500px;
+    overflow:auto;
+    padding:10px;
+    background:#111510;
+}
+
+.log{
+    margin-bottom:8px;
+    color:#9ec27e;
+}
+
+/* Radar */
+.radar{
+    position:fixed;
+    width:220px;
+    height:220px;
+    right:20px;
+    bottom:20px;
+    border-radius:50%;
+    border:2px solid rgba(0,255,0,.3);
+    overflow:hidden;
+}
+
+.radar::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    background:
+    radial-gradient(circle,
+    transparent 60%,
+    rgba(0,255,0,.05));
+}
+
+.sweep{
+    position:absolute;
+    width:50%;
+    height:2px;
+    background:lime;
+    top:50%;
+    left:50%;
+    transform-origin:left center;
+    animation:spin 4s linear infinite;
+}
+
+@keyframes spin{
+    from{transform:rotate(0deg);}
+    to{transform:rotate(360deg);}
+}
+
+.status{
+    margin-top:10px;
+    color:#89c26b;
+}
+</style>
+</head>
+
+<body>
+
+<div class="map-bg">🌍</div>
+
+<div class="container">
+<div class="folder">
+
+<div class="header">
+<h1>ENIGMA COMMAND CENTER</h1>
+<p>盟軍密碼破譯總部</p>
+</div>
+
+<div class="topbar">
+<select>
+<option>🇩🇪 德國</option>
+<option>🇬🇧 英國</option>
+<option>🇺🇸 美國</option>
+<option>🇯🇵 日本</option>
+<option>🇷🇺 蘇聯</option>
+</select>
+
+<button onclick="newGame()">新任務</button>
+
+<div id="timer">時間：0秒</div>
+</div>
+
+<div class="layout">
+
+<div class="tech-panel">
+<h3>科技樹</h3>
+<br>
+
+<div class="tech active">密碼分析 I</div>
+<div class="tech">電子偵察</div>
+<div class="tech">無線電截聽</div>
+<div class="tech">高級解密</div>
+<div class="tech">情報網絡</div>
+</div>
+
+<div class="game">
+
+<div class="big">
+敵軍密碼破解任務
+</div>
+
+<p>輸入4位不重複數字</p>
+<br>
+
+<input
+id="guess"
+maxlength="4"
+placeholder="例如 1234">
+
+<button onclick="checkGuess()">
+執行破譯
+</button>
+
+<div id="message" class="message"></div>
+
+<table>
+<thead>
+<tr>
+<th>回合</th>
+<th>密碼</th>
+<th>結果</th>
+</tr>
+</thead>
+
+<tbody id="history"></tbody>
+</table>
+
+<div class="status" id="status">
+待命中...
+</div>
+
+</div>
+
+<div class="report">
+<h3>指揮部戰報</h3>
+<hr><br>
+
+<div id="battleLog"></div>
+
+</div>
+
+</div>
+
+</div>
+</div>
+
+<div class="radar">
+<div class="sweep"></div>
+</div>
+
+<script>
+let answer="";
+let count=0;
+let seconds=0;
+let timer;
+
+/* 打字機音效 */
+const audioCtx =
+new(window.AudioContext||window.webkitAudioContext)();
+
+function typeSound(){
+    const osc=audioCtx.createOscillator();
+    const gain=audioCtx.createGain();
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.frequency.value=900;
+    gain.gain.value=0.03;
+
+    osc.start();
+
+    setTimeout(()=>{
+        osc.stop();
+    },20);
+}
+
+document.addEventListener("keydown",()=>{
+    if(audioCtx.state==="suspended"){
+        audioCtx.resume();
+    }
+    typeSound();
+});
+
+function generateAnswer(){
+
+    let nums=['0','1','2','3','4','5','6','7','8','9'];
+    let result="";
+
+    for(let i=0;i<4;i++){
+        let idx=Math.floor(Math.random()*nums.length);
+        result+=nums[idx];
+        nums.splice(idx,1);
+    }
+
+    return result;
+}
+
+function addLog(text){
+
+    battleLog.innerHTML=
+    `<div class="log">[${new Date().toLocaleTimeString()}] ${text}</div>`
+    + battleLog.innerHTML;
+}
+
+function newGame(){
+
+    answer=generateAnswer();
+    count=0;
+    seconds=0;
+
+    history.innerHTML="";
+    message.innerHTML="";
+    status.textContent="新任務已開始";
+
+    addLog("收到新的敵軍密碼。");
+
+    clearInterval(timer);
+
+    timer=setInterval(()=>{
+        seconds++;
+        timerDisplay();
+    },1000);
+
+    timerDisplay();
+
+    console.log("答案:",answer);
+}
+
+function timerDisplay(){
+    document.getElementById("timer")
+    .textContent="時間："+seconds+"秒";
+}
+
+function checkGuess(){
+
+    let guess=
+    document.getElementById("guess").value.trim();
+
+    if(!/^\d{4}$/.test(guess)){
+        alert("請輸入4位數字");
+        return;
+    }
+
+    if(new Set(guess).size!==4){
+        alert("數字不可重複");
+        return;
+    }
+
+    let A=0;
+    let B=0;
+
+    for(let i=0;i<4;i++){
+
+        if(guess[i]===answer[i]){
+            A++;
+        }
+        else if(answer.includes(guess[i])){
+            B++;
+        }
+    }
+
+    count++;
+
+    history.innerHTML+=`
+    <tr>
+    <td>${count}</td>
+    <td>${guess}</td>
+    <td>${A}A${B}B</td>
+    </tr>`;
+
+    addLog(
+    `情報分析：${guess} → ${A}A${B}B`
+    );
+
+    status.textContent=
+    `第${count}次分析完成`;
+
+    if(A===4){
+
+        clearInterval(timer);
+
+        message.innerHTML=
+        "🎉 任務成功！敵軍密碼已破解！";
+
+        addLog(
+        `作戰成功，共耗時 ${seconds} 秒`
+        );
+
+        status.textContent=
+        "任務完成";
+    }
+
+    document.getElementById("guess").value="";
+}
+
+document.getElementById("guess")
+.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){
+        checkGuess();
+    }
+});
+
+newGame();
+</script>
+
+</body>
+</html>
